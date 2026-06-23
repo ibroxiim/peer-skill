@@ -112,7 +112,7 @@ def _is_host(cfg):
 
 def _health(cfg):
     try:
-        return bool(json.loads(_request(cfg, "GET", "/health")).get("ok"))
+        return bool(json.loads(_request(cfg, "GET", "/health", timeout=4)).get("ok"))
     except (urllib.error.URLError, OSError, ValueError):
         return False
 
@@ -358,7 +358,7 @@ def cmd_serve(args):
 # Client helpers
 # ---------------------------------------------------------------------------
 
-def _request(cfg, method, path, data=None, raw=False, ctype="application/json"):
+def _request(cfg, method, path, data=None, raw=False, ctype="application/json", timeout=15):
     url = cfg["broker_url"].rstrip("/") + path
     headers = {}
     if cfg.get("token"):
@@ -372,7 +372,7 @@ def _request(cfg, method, path, data=None, raw=False, ctype="application/json"):
             body = json.dumps(data, ensure_ascii=False).encode("utf-8")
             headers["Content-Type"] = ctype
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=15) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
 
@@ -458,7 +458,7 @@ def cmd_poll(args):
     since = read_cursor()
     q = urllib.parse.urlencode({"since": since, "me": cfg["device"]})
     try:
-        out = json.loads(_request(cfg, "GET", "/poll?" + q))
+        out = json.loads(_request(cfg, "GET", "/poll?" + q, timeout=4))
     except (urllib.error.URLError, OSError, ValueError) as e:
         # Stay silent on stdout so the UserPromptSubmit hook adds no noise when offline.
         print("[peer-comms] broker unreachable (%s)" % e, file=sys.stderr)
