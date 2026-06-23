@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+peer_incoming/
+peer_comms/
